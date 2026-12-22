@@ -4,6 +4,8 @@ All notable changes to this repository. Versions follow [Semantic Versioning](ht
 
 ## [Unreleased]
 
+- Playground: after a check with the snapshot toggle on, the page shows one line for the snapshot state: `off`, `verified` (entry count and generation time), `stale` or `error` (download, verification or unreadable). `snapshot-config.ts` is still `null`, so the shipped page stays `off` with `connect-src 'none'` (#239).
+
 - Fixed: on screens narrower than 900px the playground was wider than the screen (879px at a 390px phone width), because the one-column layout could not shrink below the long install command in the terminal box. That line now scrolls inside its own box.
 
 ## [0.2.0] - 2026-12-03
