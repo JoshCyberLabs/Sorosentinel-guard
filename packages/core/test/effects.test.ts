@@ -223,6 +223,23 @@ describe("balance effects", () => {
     });
   });
 
+  it("liquidityPoolDeposit: records the worst-case maximums and the price bounds as exact integers", () => {
+    const r = effectsOf("benign/decode_only_liquidity_pool_deposit.json");
+    expect(r.uncovered).toEqual([]);
+    expect(r.accountEffects).toEqual([
+      {
+        kind: "liquidity_pool_deposit",
+        operationIndex: 0,
+        account: S,
+        poolId: "22".repeat(32),
+        maxAmountA: 100_000_000n,
+        maxAmountB: 100_000_000n,
+        minPrice: { n: 9, d: 10 },
+        maxPrice: { n: 11, d: 10 },
+      },
+    ]);
+  });
+
   it("operations without derived effects are listed as uncovered", () => {
     for (const f of ["benign/invoke_contract.json", "benign/manage_data_decode_only.json", "benign/decode_only_bump_sequence.json"]) {
       expect(effectsOf(f).uncovered).toEqual([{ index: 0, reason: "not_derived_yet" }]);
@@ -721,5 +738,41 @@ describe("hostile operations", () => {
     const r = deriveEffects({ tx: valid.input.tx, operations: [new xdr.Operation({ sourceAccount: null, body })] });
     expect(r.uncovered).toEqual([{ index: 0, reason: "invalid_operation" }]);
     expect(r.accountEffects).toEqual([]);
+  });
+
+  it.each([
+    [
+      "pool deposit with a zero maximum",
+      () =>
+        xdr.OperationBody.liquidityPoolDeposit(
+          new xdr.LiquidityPoolDepositOp({
+            liquidityPoolId: xdr.PoolId.fromXDR(new Uint8Array(32).fill(0x22)),
+            maxAmountA: 0n,
+            maxAmountB: 5n,
+            minPrice: new xdr.Price({ n: 1, d: 1 }),
+            maxPrice: new xdr.Price({ n: 2, d: 1 }),
+          }),
+        ),
+    ],
+    [
+      "pool deposit with a zero price denominator",
+      () =>
+        xdr.OperationBody.liquidityPoolDeposit(
+          new xdr.LiquidityPoolDepositOp({
+            liquidityPoolId: xdr.PoolId.fromXDR(new Uint8Array(32).fill(0x22)),
+            maxAmountA: 5n,
+            maxAmountB: 5n,
+            minPrice: new xdr.Price({ n: 1, d: 0 }),
+            maxPrice: new xdr.Price({ n: 2, d: 1 }),
+          }),
+        ),
+    ],
+  ])("%s is marked invalid, never a clean effect", (_n, build) => {
+    const res = rawOp(build());
+    if (!res.ok) throw new Error(res.reason);
+    const r = deriveEffects(res.input);
+    expect(r.uncovered).toEqual([{ index: 0, reason: "invalid_operation" }]);
+    expect(r.accountEffects).toEqual([]);
+    expect(r.effects).toEqual([eff(S, "native", -100n, 0n)]);
   });
 });

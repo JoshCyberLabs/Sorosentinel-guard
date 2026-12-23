@@ -26,6 +26,7 @@ export function operationSupport(type: OperationType): OperationSupport {
     case "revokeSponsorship":
     case "clawback":
     case "clawbackClaimableBalance":
+    case "liquidityPoolDeposit":
       return "effects";
     case "allowTrust":
     case "inflation":
@@ -34,7 +35,6 @@ export function operationSupport(type: OperationType): OperationSupport {
     case "beginSponsoringFutureReserves":
     case "endSponsoringFutureReserves":
     case "setTrustLineFlags":
-    case "liquidityPoolDeposit":
     case "liquidityPoolWithdraw":
     case "extendFootprintTtl":
     case "restoreFootprint":

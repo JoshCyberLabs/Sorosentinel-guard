@@ -5,7 +5,7 @@ import { accountRef } from "../decode/account.ts";
 import type { AnalysisInput } from "../decode/envelope.ts";
 import { InvalidOperation, accountId, assetKey, creditKey } from "./asset.ts";
 import type { ContractEffects, Delta } from "./contract.ts";
-import type { AccountEffect, BalanceEffect, EffectsResult, SignerType, UncoveredOperation } from "./types.ts";
+import type { AccountEffect, BalanceEffect, EffectsResult, PoolPrice, SignerType, UncoveredOperation } from "./types.ts";
 
 type LedgerDelta = Omit<Delta, "assurance">;
 
@@ -23,7 +23,7 @@ const MAX_WEIGHT = 255;
  * createAccount, both path payments, the three offer operations,
  * createClaimableBalance, clawback) and account changes (changeTrust,
  * setOptions, accountMerge, clawbackClaimableBalance,
- * claimClaimableBalance, revokeSponsorship). With `contract`, the effects of the
+ * claimClaimableBalance, revokeSponsorship, liquidityPoolDeposit). With `contract`, the effects of the
  * transaction's single invokeHostFunction come from its simulation and it
  * stays uncovered unless they are complete. Every other operation is listed in
  * `uncovered`, so callers can never mistake missing effects for none.
@@ -166,6 +166,21 @@ function operationEffects(body: xdr.OperationBody, source: string, index: number
       ]);
     case "revokeSponsorship":
       return changes([revokeSponsorship(body.revokeSponsorshipOp, source, index)]);
+    case "liquidityPoolDeposit": {
+      const op = body.liquidityPoolDepositOp;
+      return changes([
+        {
+          kind: "liquidity_pool_deposit",
+          operationIndex: index,
+          account: source,
+          poolId: hex(op.liquidityPoolId.toBytes()),
+          maxAmountA: positive(op.maxAmountA),
+          maxAmountB: positive(op.maxAmountB),
+          minPrice: poolPrice(op.minPrice),
+          maxPrice: poolPrice(op.maxPrice),
+        },
+      ]);
+    }
     case "allowTrust":
     case "inflation":
     case "manageData":
@@ -173,7 +188,6 @@ function operationEffects(body: xdr.OperationBody, source: string, index: number
     case "beginSponsoringFutureReserves":
     case "endSponsoringFutureReserves":
     case "setTrustLineFlags":
-    case "liquidityPoolDeposit":
     case "liquidityPoolWithdraw":
     case "invokeHostFunction":
     case "extendFootprintTtl":
@@ -501,6 +515,11 @@ function signerType(key: xdr.SignerKey): SignerType {
     default:
       return assertNever(key);
   }
+}
+
+function poolPrice(price: xdr.Price): PoolPrice {
+  if (price.n <= 0 || price.d <= 0) throw new InvalidOperation("non-positive price");
+  return { n: price.n, d: price.d };
 }
 
 function positive(amount: bigint): bigint {

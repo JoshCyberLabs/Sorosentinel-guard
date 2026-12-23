@@ -78,6 +78,7 @@ export function collectEntities(input: AnalysisInput, effects: EffectsResult): E
       case "home_domain":
       case "clawback_claimable_balance":
       case "claim_claimable_balance":
+      case "liquidity_pool_deposit":
         break;
       case "revoke_sponsorship": {
         const t = e.target;

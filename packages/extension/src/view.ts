@@ -304,6 +304,14 @@ function accountFields(c: AccountEffect): [string, string][] {
         ["balance_id", c.balanceId],
         ["amount", c.amount],
       ];
+    case "liquidity_pool_deposit":
+      return [
+        ["pool_id", c.poolId],
+        ["max_amount_a_stroops", c.maxAmountA.toString()],
+        ["max_amount_b_stroops", c.maxAmountB.toString()],
+        ["min_price", `${c.minPrice.n}/${c.minPrice.d}`],
+        ["max_price", `${c.maxPrice.n}/${c.maxPrice.d}`],
+      ];
     case "revoke_sponsorship": {
       const out: [string, string][] = [["target_type", c.target.type]];
       switch (c.target.type) {

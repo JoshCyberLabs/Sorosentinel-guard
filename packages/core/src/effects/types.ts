@@ -88,7 +88,29 @@ export type AccountEffect =
       account: string;
       target: RevokeSponsorshipTarget;
       baseReserves: number | null;
+    }
+  /**
+   * Deposit into a liquidity pool: up to `maxAmountA` and `maxAmountB` (stroops)
+   * leave the source, and the pool's price must stay within [`minPrice`, `maxPrice`].
+   * The pool's assets are in the ledger entry, not the transaction, so they are
+   * only named by `poolId` (32-byte hex).
+   */
+  | {
+      kind: "liquidity_pool_deposit";
+      operationIndex: number;
+      account: string;
+      poolId: string;
+      maxAmountA: bigint;
+      maxAmountB: bigint;
+      minPrice: PoolPrice;
+      maxPrice: PoolPrice;
     };
+
+/** A price as the exact fraction the operation carries (both positive). */
+export interface PoolPrice {
+  n: number;
+  d: number;
+}
 
 export interface EffectsResult {
   /** Aggregated per (account, asset), worst case first. */

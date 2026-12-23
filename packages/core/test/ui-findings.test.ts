@@ -555,6 +555,16 @@ describe("every result variant renders", () => {
       target: { type: "claimable_balance", balanceId: `00000000${"33".repeat(32)}` },
       baseReserves: null,
     },
+    {
+      kind: "liquidity_pool_deposit",
+      operationIndex: 11,
+      account: ACCOUNT,
+      poolId: "22".repeat(32),
+      maxAmountA: 100n,
+      maxAmountB: 200n,
+      minPrice: { n: 9, d: 10 },
+      maxPrice: { n: 11, d: 10 },
+    },
   ];
 
   it("handles all account effect kinds", () => {
@@ -575,6 +585,7 @@ describe("every result variant renders", () => {
       `00000000${"22".repeat(32)}`,
       `00000000${"33".repeat(32)}`,
       "not_checked",
+      "max_amount_b_stroops",
     ]) {
       expect(text, expected).toContain(expected);
     }
