@@ -44,6 +44,16 @@ describe("examples show what they claim", () => {
     if (out.kind === "result") expect(new Set(out.view.effects.map((e) => e.account)).size).toBeGreaterThanOrEqual(2);
   });
 
+  it("the account merge example shows the merge and the account that receives the balance", async () => {
+    const out = await run(example("merge").text());
+    expect(out.kind).toBe("result");
+    if (out.kind !== "result") return;
+    expect(out.view.accountChanges.map((c) => [c.kind, c.operationLabel])).toContainEqual(["merge", "operation 0"]);
+    const destination = out.view.accountChanges.flatMap((c) => c.fields).find((f) => f.name === "destination");
+    expect(destination?.value).toBe(PAYMENT_DESTINATION);
+    expect(out.view.status).toBe("partial");
+  });
+
   it("the missing-memo example says the memo requirement was not checked, never that it passed", async () => {
     const out = await run(example("noMemo").text());
     expect(out.kind).toBe("result");
